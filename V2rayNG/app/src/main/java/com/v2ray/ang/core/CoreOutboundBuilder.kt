@@ -27,6 +27,7 @@ object CoreOutboundBuilder {
             EConfigType.VMESS -> toOutboundVmess(profileItem)
             EConfigType.SHADOWSOCKS -> toOutboundShadowsocks(profileItem)
             EConfigType.SOCKS -> toOutboundSocks(profileItem)
+            EConfigType.SOCKS_N -> toOutboundSocks(profileItem)
             EConfigType.VLESS -> toOutboundVless(profileItem)
             EConfigType.TROJAN -> toOutboundTrojan(profileItem)
             EConfigType.WIREGUARD -> toOutboundWireguard(profileItem)
@@ -96,10 +97,12 @@ object CoreOutboundBuilder {
             EConfigType.VLESS,
             EConfigType.SHADOWSOCKS,
             EConfigType.SOCKS,
+            EConfigType.SOCKS_N,
             EConfigType.HTTP,
             EConfigType.MASQUE,
             EConfigType.TROJAN -> OutboundBean(
-                protocol = configType.name.lowercase(),
+                // SOCKS-N 复用 socks 协议，xrayProtocol 保证下发给内核的仍是 "socks"
+                protocol = configType.xrayProtocol,
                 settings = OutboundBean.OutSettingsBean(),
                 streamSettings = OutboundBean.StreamSettingsBean()
             )

@@ -142,7 +142,8 @@ class ServerUiState(
         val isVmess = configType == EConfigType.VMESS
         val isVless = configType == EConfigType.VLESS
         val isShadowsocks = configType == EConfigType.SHADOWSOCKS
-        val isSocksOrHttp = configType == EConfigType.SOCKS || configType == EConfigType.HTTP
+        val isSocksOrHttp = configType == EConfigType.SOCKS || configType == EConfigType.SOCKS_N ||
+                configType == EConfigType.HTTP
         val isWireguard = configType == EConfigType.WIREGUARD
         val isMasque = configType == EConfigType.MASQUE
         val isHysteria2 = configType == EConfigType.HYSTERIA2

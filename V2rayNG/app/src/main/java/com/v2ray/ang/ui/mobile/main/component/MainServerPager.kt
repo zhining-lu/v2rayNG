@@ -118,8 +118,9 @@ internal fun buildServerRowUiModel(
 }
 
 private fun serverProtocolDescription(profile: ProfileItem): String {
-    if (profile.configType.isComplexType()) return profile.configType.name
-    val parts = mutableListOf(profile.configType.name)
+    // 用 toString() 而非 name，以便展示带连字符的协议名（如 SOCKS-N）
+    if (profile.configType.isComplexType()) return profile.configType.toString()
+    val parts = mutableListOf(profile.configType.toString())
     profile.network?.let { network ->
         if (network.isNotBlank() && !network.equals("tcp", ignoreCase = true)) {
             parts.add(network)

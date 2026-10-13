@@ -223,6 +223,9 @@ object AppConfig {
     const val SOCKS = "socks://"
     const val SOCKS4 = "socks4://"
     const val SOCKS5 = "socks5://"
+
+    /** SOCKS-N 是 SOCKS 的独立协议条目，内核侧仍复用 socks 出站，故分享链接用独立 scheme 以便区分。 */
+    const val SOCKS_N = "socks-n://"
     const val HTTP = "http://"
     const val VLESS = "vless://"
     const val TROJAN = "trojan://"
