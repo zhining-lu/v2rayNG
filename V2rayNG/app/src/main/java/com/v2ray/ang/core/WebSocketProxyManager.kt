@@ -7,6 +7,7 @@ import com.google.gson.FieldNamingPolicy
 import com.google.gson.GsonBuilder
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import io.netty.util.internal.logging.InternalLoggerFactory
 import io.netty.util.internal.logging.JdkLoggerFactory
@@ -14,6 +15,7 @@ import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.util.Locale
 import java.util.logging.Formatter
 import java.util.logging.Handler
 import java.util.logging.Level
@@ -153,12 +155,20 @@ object WebSocketProxyManager {
     /**
      * The only place that touches the bundled third-party classes.
      *
-     * Netty resolves its logging backend on first use and prefers SLF4J, for which the
-     * distribution ships no binding, so every line the client writes would be discarded.
-     * `log4j-core`, the distribution's own backend, cannot be compiled into the app because it
-     * uses `MethodHandle.invoke`, which is unavailable below API 26. Pinning Netty to its
-     * `java.util.logging` backend and publishing that to logcat keeps startup, handshake, and
-     * decryption failures visible on device.
+     * Every record the client writes comes from Netty's `InternalLogger`, whose backend Netty
+     * resolves on first use and prefers SLF4J for. The distribution ships no slf4j binding, and
+     * its own `log4j-core` cannot be compiled into the app because it uses `MethodHandle.invoke`,
+     * which is unavailable below API 26. Pinning Netty to its `java.util.logging` backend and
+     * publishing that to logcat keeps startup, handshake, and decryption failures visible on
+     * device.
+     *
+     * `InternalLoggerFactory.setDefaultFactory` writes the backend field directly, so the
+     * detection in `newDefaultFactory` — the one place that would load the absent slf4j, log4j,
+     * and log4j2 backends — never runs as long as this pin comes before the first client logger
+     * is created.
+     *
+     * Removal condition: the pinning goes away together with the bundled client, or once it ships
+     * a logging backend that compiles for this app's `minSdk`.
      */
     private object NettyProxy {
 
@@ -180,10 +190,20 @@ object WebSocketProxyManager {
             // The daemon process has no other consumer of java.util.logging, and the platform
             // handler would duplicate every record into the unstructured System.err stream.
             val root = Logger.getLogger("")
-            if (root.handlers.any { it is LogcatHandler }) return
-            root.handlers.forEach(root::removeHandler)
-            root.addHandler(LogcatHandler())
-            root.level = Level.INFO
+            if (root.handlers.none { it is LogcatHandler }) {
+                root.handlers.forEach(root::removeHandler)
+                root.addHandler(LogcatHandler())
+            }
+
+            // Re-read on every start: the level can change between runs. The daemon process reads
+            // the same MMKV setting the config builder does, so one switch covers core and client.
+            val appLogLevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL)
+            val julLevel = WebSocketProxyPlan.julLevel(appLogLevel)
+            root.level = julLevel
+            LogUtil.d(
+                AppConfig.TAG,
+                "WebSocketProxy: jul level=${julLevel.name} for app log level ${appLogLevel ?: "unset"}"
+            )
         }
     }
 }
@@ -230,8 +250,9 @@ private class LogcatHandler : Handler() {
 
 /**
  * Deterministic, Android- and Netty-free planning for [WebSocketProxyManager]: where its
- * runtime files live, which ports it binds, and whether it should run at all. Kept apart from
- * the manager so the JVM test source set can assert these decisions without a device.
+ * runtime files live, which ports it binds, whether it should run at all, and which
+ * `java.util.logging` level gates its records. Kept apart from the manager so the JVM test source
+ * set can assert these decisions without a device.
  */
 internal object WebSocketProxyPlan {
 
@@ -252,6 +273,26 @@ internal object WebSocketProxyPlan {
 
     /** The bundled client is only meaningful to a `SOCKS-N` server. */
     fun shouldRun(configType: EConfigType?): Boolean = configType == EConfigType.SOCKS_N
+
+    /**
+     * `java.util.logging` level that gates the client's records, derived from the app's own log
+     * level setting ([AppConfig.PREF_LOGLEVEL]) so a single switch controls both.
+     *
+     * `info` answers for an unset value, for `info`, and for `warning`, the app default, because
+     * the distribution's `log4j2.xml` pins its root logger to `info`: the records that confirm a
+     * working start (`load config !`, `listen at 127.0.0.1:18080`) stay as visible as they are on
+     * a desktop. Asking for `debug` or `verbose` additionally surfaces the client's protocol-level
+     * records (`connect`, `handshake`, `aes-*-gcm`), which that desktop configuration keeps silent;
+     * `verbose` also admits Netty's per-selection tracing and is correspondingly chatty.
+     * `error` and `none` are honoured as written.
+     */
+    fun julLevel(appLogLevel: String?): Level = when (appLogLevel?.trim()?.lowercase(Locale.US)) {
+        "verbose" -> Level.FINEST
+        "debug" -> Level.FINE
+        "error" -> Level.SEVERE
+        "none", "off" -> Level.OFF
+        else -> Level.INFO
+    }
 
     /**
      * Local SOCKS5 ports the client binds for a given config, following the distribution's

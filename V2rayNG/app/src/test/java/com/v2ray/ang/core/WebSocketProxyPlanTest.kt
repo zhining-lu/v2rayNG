@@ -7,12 +7,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.logging.Level
 
 /**
  * WebSocketProxyPlan 的单元测试。
  *
  * 覆盖 WebSocketProxyManager 中不依赖 Android 与 Netty 的确定性部分：
- * 是否需要运行内置代理、绑定哪些本地端口，以及运行时文件布局。
+ * 是否需要运行内置代理、绑定哪些本地端口、运行时文件布局，以及日志级别映射。
  */
 class WebSocketProxyPlanTest {
 
@@ -60,5 +61,25 @@ class WebSocketProxyPlanTest {
 
         assertEquals(root, WebSocketProxyPlan.rootDir(filesDir))
         assertEquals(File(root, "conf/config.json"), WebSocketProxyPlan.confFile(filesDir))
+    }
+
+    @Test
+    fun julLevel_followsTheAppLogLevel() {
+        assertEquals(Level.FINEST, WebSocketProxyPlan.julLevel("verbose"))
+        assertEquals(Level.FINE, WebSocketProxyPlan.julLevel("debug"))
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel("info"))
+        assertEquals(Level.SEVERE, WebSocketProxyPlan.julLevel("error"))
+        assertEquals(Level.OFF, WebSocketProxyPlan.julLevel("none"))
+        assertEquals(Level.OFF, WebSocketProxyPlan.julLevel("off"))
+    }
+
+    @Test
+    fun julLevel_keepsTheBundledLog4j2RootLevelWhenTheAppLevelAsksForLessDetail() {
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel(null))
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel(""))
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel("warning"))
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel("WARN"))
+        assertEquals(Level.INFO, WebSocketProxyPlan.julLevel("unexpected"))
+        assertEquals(Level.FINE, WebSocketProxyPlan.julLevel(" Debug "))
     }
 }

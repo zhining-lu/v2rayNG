@@ -172,7 +172,9 @@ dependencies {
     // log4j-core-2.17.1 is dropped because its DateTypeConverter uses MethodHandle.invoke,
     // which cannot be dexed below API 26 while this app declares a lower minSdk. The bundled
     // client is switched to Netty's java.util.logging backend, routed to logcat, so
-    // log4j-api, log4j-slf4j-impl, and the LMAX Disruptor they need are dropped with it.
+    // log4j-api, log4j-slf4j-impl, and the LMAX Disruptor they need are dropped with it, as is
+    // slf4j-api: the client logs only through Netty's InternalLogger, and nothing else in this
+    // app uses slf4j.
     implementation(
         fileTree(
             mapOf(
@@ -184,7 +186,6 @@ dependencies {
                     "tink-*.jar",
                     "protobuf-java-*.jar",
                     "json-*.jar",
-                    "slf4j-api-*.jar",
                     "commons-cli-*.jar"
                 )
             )
