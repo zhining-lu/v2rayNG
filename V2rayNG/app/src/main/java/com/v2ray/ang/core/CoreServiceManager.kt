@@ -153,10 +153,21 @@ object CoreServiceManager {
         if (dialerAddr.isNotNullEmpty()) {
             CoreNativeManager.reconcileBrowserDialer(dialerAddr)
         }
-        coreController.startLoop(result.content, tunFd)
 
-        if (!isRunning()) {
-            error("Core failed to start")
+        // A SOCKS-N outbound dials the local SOCKS5 listener the bundled websocket proxy owns,
+        // so the proxy must be up before the core starts, and down for every other protocol.
+        WebSocketProxyManager.sync(service, config.configType)
+        try {
+            coreController.startLoop(result.content, tunFd)
+
+            if (!isRunning()) {
+                error("Core failed to start")
+            }
+        } catch (e: Exception) {
+            // The proxy owns non-daemon Netty threads, so a failed core start must not leave it
+            // running without a core that would ever stop it.
+            WebSocketProxyManager.stop()
+            throw e
         }
 
         if (browserDialer != null) {
@@ -191,6 +202,11 @@ object CoreServiceManager {
      */
     fun stopCoreLoop(): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
+
+        // Part of the core lifecycle in every run mode, and it must not stay behind when the
+        // service instance is already gone.
+        WebSocketProxyManager.stop()
+
         val service = getService() ?: return false
 
         networkMonitor?.unregister()

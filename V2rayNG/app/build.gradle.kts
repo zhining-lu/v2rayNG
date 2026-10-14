@@ -163,6 +163,34 @@ dependencies {
     // Core Libraries
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
+    // Bundled netty-websocket-proxy client, compiled into the app and driven in process by
+    // com.v2ray.ang.core.WebSocketProxyManager for the SOCKS-N protocol. Android has no java
+    // launcher, so the jars listed in the distribution manifest Class-Path are added here
+    // instead of being run by bin/start-local-wc-proxy.sh.
+    // gson-2.8.9 is dropped because libs.versions.toml provides a newer gson, and
+    // junit-4.13.1 / hamcrest-core-1.3 because the test source set owns JUnit.
+    // log4j-core-2.17.1 is dropped because its DateTypeConverter uses MethodHandle.invoke,
+    // which cannot be dexed below API 26 while this app declares a lower minSdk. The bundled
+    // client is switched to Netty's java.util.logging backend, routed to logcat, so
+    // log4j-api, log4j-slf4j-impl, and the LMAX Disruptor they need are dropped with it.
+    implementation(
+        fileTree(
+            mapOf(
+                "dir" to "libs/netty-websocket-proxy-1.3.5/lib",
+                "include" to listOf(
+                    "netty-websocket-proxy-*.jar",
+                    "netty-all-*.jar",
+                    "bcprov-*.jar",
+                    "tink-*.jar",
+                    "protobuf-java-*.jar",
+                    "json-*.jar",
+                    "slf4j-api-*.jar",
+                    "commons-cli-*.jar"
+                )
+            )
+        )
+    )
+
     // AndroidX Core Libraries
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
