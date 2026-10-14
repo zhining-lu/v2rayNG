@@ -178,7 +178,7 @@ dependencies {
     implementation(
         fileTree(
             mapOf(
-                "dir" to "libs/netty-websocket-proxy-1.3.5/lib",
+                "dir" to "libs/netty-websocket-proxy/lib",
                 "include" to listOf(
                     "netty-websocket-proxy-*.jar",
                     "netty-all-*.jar",
