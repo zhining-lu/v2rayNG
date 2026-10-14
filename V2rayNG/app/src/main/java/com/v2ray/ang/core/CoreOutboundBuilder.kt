@@ -27,7 +27,7 @@ object CoreOutboundBuilder {
             EConfigType.VMESS -> toOutboundVmess(profileItem)
             EConfigType.SHADOWSOCKS -> toOutboundShadowsocks(profileItem)
             EConfigType.SOCKS -> toOutboundSocks(profileItem)
-            EConfigType.SOCKS_N -> toOutboundSocks(profileItem)
+            EConfigType.SOCKS_N -> toOutboundSocksN(profileItem)
             EConfigType.VLESS -> toOutboundVless(profileItem)
             EConfigType.TROJAN -> toOutboundTrojan(profileItem)
             EConfigType.WIREGUARD -> toOutboundWireguard(profileItem)
@@ -229,6 +229,25 @@ object CoreOutboundBuilder {
                 settings.user = profileItem.username.orEmpty()
                 settings.pass = profileItem.password.orEmpty()
             }
+        }
+
+        return outboundBean
+    }
+
+    /**
+     * A `SOCKS-N` node is reached through the bundled `netty-websocket-proxy` client, not
+     * directly: the node's address, port, and password describe the remote `swserver` that the
+     * client tunnels to, while the core dials the client's local listener, which
+     * [WebSocketProxyPlan] pins. The node's credentials therefore stay out of the outbound — the
+     * local listener authenticates nobody — and only exist to build the client's configuration.
+     */
+    private fun toOutboundSocksN(profileItem: ProfileItem): OutboundBean? {
+        val outboundBean = createInitOutbound(EConfigType.SOCKS_N)
+
+        outboundBean?.settings?.let { settings ->
+            settings.address = WebSocketProxyPlan.LOCAL_ADDRESS
+            settings.port = WebSocketProxyPlan.LOCAL_PORT
+            settings.level = AppConfig.DEFAULT_LEVEL
         }
 
         return outboundBean

@@ -6,6 +6,7 @@ import cn.wowspeeder.SWLocal
 import com.google.gson.FieldNamingPolicy
 import com.google.gson.GsonBuilder
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
@@ -25,14 +26,19 @@ import java.util.logging.Logger
 /**
  * Owns the bundled `netty-websocket-proxy` client that a `SOCKS-N` server dials.
  *
- * The distribution under `app/libs/netty-websocket-proxy-1.3.5` is a Java 8 program whose
+ * The distribution under `app/libs/netty-websocket-proxy` is a Java 8 program whose
  * `bin/start-local-wc-proxy.sh` runs
  * `java -Xms512m -Xmx512m -jar lib/netty-websocket-proxy-1.3.5.jar -c -conf=<file>`.
  * Android has no `java` launcher, so the same jars are compiled into the app and the `-c`
  * branch is driven in process through `cn.wowspeeder.SWLocal`, the class that
- * `cn.wowspeeder.Application` selects for that flag. Start, configuration, and shutdown keep
- * the script's semantics: one `conf/config.json` in a private directory, started when a
- * `SOCKS-N` server becomes the running one and stopped together with the core.
+ * `cn.wowspeeder.Application` selects for that flag. Start and shutdown keep the script's
+ * semantics: one `conf/config.json` in a private directory, started when a `SOCKS-N` server
+ * becomes the running one and stopped together with the core.
+ *
+ * That config file is a runtime artifact. The client can only be handed a path, so the fields
+ * the script reads from a hand-edited file — the remote `swserver`, the remote port and its
+ * password, and the local listener — are taken from the selected `SOCKS-N` node instead, and
+ * rewritten whenever that node changes. See [WebSocketProxyPlan.buildConfJson].
  *
  * The proxy runs in the daemon process only, next to the native core. VPN, proxy-only, and
  * root mode all reach this manager through [CoreServiceManager], so no mode owns it alone.
@@ -52,24 +58,35 @@ object WebSocketProxyManager {
     private var running = false
 
     /**
-     * Matches the bundled client to the running server the way `start-local-wc-proxy.sh` does
-     * on a desktop: it runs for `SOCKS-N` and for nothing else.
+     * Matches the bundled client to the running server: it runs for `SOCKS-N` and for nothing
+     * else, configured from the selected node.
      *
      * Call before the native core starts, so the `SOCKS-N` outbound already has its local
-     * SOCKS5 listener when the core begins dialing it.
+     * SOCKS5 listener when the core begins dialing it. A node that cannot describe a remote
+     * endpoint is rejected here rather than started, because the client could only fail to
+     * handshake with it.
      */
-    fun sync(context: Context, configType: EConfigType?) {
-        if (!WebSocketProxyPlan.shouldRun(configType)) {
+    fun sync(context: Context, profile: ProfileItem) {
+        if (!WebSocketProxyPlan.shouldRun(profile.configType)) {
             stop()
             return
         }
 
-        if (running) return
-
+        val confJson = WebSocketProxyPlan.buildConfJson(profile)
+            ?: throw IllegalArgumentException(
+                "SOCKS-N ${profile.remarks.ifBlank { profile.server.orEmpty() }}: " +
+                    "a remote address, port, and password are required"
+            )
         val confFile = WebSocketProxyPlan.confFile(context.filesDir)
+
+        // An unchanged node keeps its listeners; a changed one has to be rebuilt, because the
+        // client reads its configuration once, at start.
+        if (running && matchesConfFile(confFile, confJson)) return
+        if (running) stop()
+
         try {
-            ensureConfFile(context, confFile)
-            awaitListenersReleased(confFile)
+            writeConfFile(confFile, confJson)
+            awaitListenersReleased(WebSocketProxyPlan.localListenPorts(confJson))
             NettyProxy.start(confFile.absolutePath)
             running = true
             LogUtil.i(AppConfig.TAG, "WebSocketProxy: started, conf=${confFile.absolutePath}")
@@ -102,28 +119,26 @@ object WebSocketProxyManager {
     }
 
     /**
-     * Copies the packaged client config into the app private directory on first use, mirroring
-     * the distribution layout. Later edits to that file, for example pointing `server` at
-     * another remote `swserver`, are picked up as they are, the way `-conf` works in the script.
+     * True when the on-disk configuration already describes the selected node, so a running
+     * client can keep its listeners instead of being restarted for an unchanged one.
      */
-    private fun ensureConfFile(context: Context, confFile: File) {
-        if (confFile.exists()) return
+    private fun matchesConfFile(confFile: File, confJson: String): Boolean =
+        runCatching { confFile.readText() == confJson }.getOrDefault(false)
 
+    /** Writes the client configuration generated from the selected node, replacing the previous one. */
+    private fun writeConfFile(confFile: File, confJson: String) {
         confFile.parentFile?.mkdirs()
-        context.assets.open(WebSocketProxyPlan.CONF_ASSET_PATH).use { input ->
-            confFile.outputStream().use { output -> input.copyTo(output) }
-        }
-        LogUtil.i(AppConfig.TAG, "WebSocketProxy: wrote default conf to ${confFile.absolutePath}")
+        confFile.writeText(confJson, Charsets.UTF_8)
+        LogUtil.i(AppConfig.TAG, "WebSocketProxy: wrote conf to ${confFile.absolutePath}")
     }
 
     /**
-     * Waits, with [LISTEN_RELEASE_TIMEOUT_MS] as the explicit bound, until the ports read from
-     * the client config can be bound again. The bound exists because the previous listener may
-     * still be closing, and the wait keeps ordering safe: the caller starts the native core
-     * right afterwards, so the `SOCKS-N` outbound must find a listener as soon as it dials.
+     * Waits, with [LISTEN_RELEASE_TIMEOUT_MS] as the explicit bound, until the ports the client
+     * binds can be bound again. The bound exists because the previous listener may still be
+     * closing, and the wait keeps ordering safe: the caller starts the native core right
+     * afterwards, so the `SOCKS-N` outbound must find a listener as soon as it dials.
      */
-    private fun awaitListenersReleased(confFile: File) {
-        val ports = WebSocketProxyPlan.localListenPorts(confFile.readText())
+    private fun awaitListenersReleased(ports: List<Int>) {
         if (ports.isEmpty()) return
 
         val deadline = System.currentTimeMillis() + LISTEN_RELEASE_TIMEOUT_MS
@@ -146,7 +161,7 @@ object WebSocketProxyManager {
      * does not, which is exactly the state left by the bundled client's graceful shutdown.
      */
     private fun isLoopbackPortFree(port: Int): Boolean = try {
-        ServerSocket().use { it.bind(InetSocketAddress(AppConfig.LOOPBACK, port)) }
+        ServerSocket().use { it.bind(InetSocketAddress(WebSocketProxyPlan.LOCAL_ADDRESS, port)) }
         true
     } catch (_: IOException) {
         false
@@ -259,20 +274,58 @@ internal object WebSocketProxyPlan {
     /** Directory name under `Context.filesDir`, matching the distribution's own name. */
     const val DIR_NAME = "netty-websocket-proxy"
 
-    /** Packaged default client config, copied to [confFile] on first use. */
-    const val CONF_ASSET_PATH = "$DIR_NAME/conf/config.json"
+    /**
+     * Local SOCKS5 endpoint the bundled client binds, and the only address the `SOCKS-N`
+     * outbound dials. The distribution calls these `local_address` and `local_port`; here they
+     * are an app-side convention rather than a node setting, because the core has to dial one
+     * known address and nothing else may listen on it.
+     */
+    const val LOCAL_ADDRESS = "127.0.0.1"
+    const val LOCAL_PORT = 18080
+
+    private const val MAX_PORT = 65535
+
+    private val JSON = GsonBuilder()
+        .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
+        .create()
 
     fun rootDir(filesDir: File): File = File(filesDir, DIR_NAME)
 
     /**
      * The client config the bundled client loads, the `-conf` argument of
-     * `start-local-wc-proxy.sh`. Replace it in the app private directory to point at another
-     * remote `swserver`.
+     * `start-local-wc-proxy.sh`. Written from the selected node on every start, so it is a
+     * runtime artifact: edit the `SOCKS-N` node, never this file.
      */
     fun confFile(filesDir: File): File = File(rootDir(filesDir), "conf/config.json")
 
     /** The bundled client is only meaningful to a `SOCKS-N` server. */
     fun shouldRun(configType: EConfigType?): Boolean = configType == EConfigType.SOCKS_N
+
+    /**
+     * Renders the client configuration for a `SOCKS-N` node, in the shape
+     * `cn.wowspeeder.config.ConfigLoader` reads: the node's own address, port, and password
+     * describe the remote `swserver` endpoint, and the local listener comes from
+     * [LOCAL_ADDRESS] / [LOCAL_PORT].
+     *
+     * A node with no address, no usable port, or no password cannot describe a remote endpoint,
+     * so this returns null and the caller refuses to start a client that could only fail its
+     * handshake.
+     */
+    fun buildConfJson(profile: ProfileItem): String? {
+        val server = profile.server?.trim().orEmpty()
+        val remotePort = profile.serverPort?.trim()?.toIntOrNull() ?: return null
+        val password = profile.password.orEmpty()
+        if (server.isEmpty() || remotePort !in 1..MAX_PORT || password.isEmpty()) return null
+
+        return JSON.toJson(
+            ClientConfig(
+                server = server,
+                portPassword = mapOf(remotePort to password),
+                localAddress = LOCAL_ADDRESS,
+                localPort = LOCAL_PORT
+            )
+        )
+    }
 
     /**
      * `java.util.logging` level that gates the client's records, derived from the app's own log
@@ -302,19 +355,18 @@ internal object WebSocketProxyPlan {
      */
     fun localListenPorts(configJson: String): List<Int> {
         val config = runCatching {
-            GsonBuilder()
-                .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
-                .create()
-                .fromJson(configJson, ClientConfig::class.java)
+            JSON.fromJson(configJson, ClientConfig::class.java)
         }.getOrNull()
         val localPort = config?.localPort ?: return emptyList()
         val remotePorts = config.portPassword?.keys?.sorted() ?: return emptyList()
         return remotePorts.mapIndexed { index, _ -> localPort + index }
     }
 
-    /** Subset of `cn.wowspeeder.config.Config` that decides which ports get bound. */
+    /** Subset of `cn.wowspeeder.config.Config` the app writes and reads back. */
     private data class ClientConfig(
+        val server: String?,
+        val portPassword: Map<Int, String>?,
+        val localAddress: String?,
         val localPort: Int?,
-        val portPassword: Map<String, String>?,
     )
 }

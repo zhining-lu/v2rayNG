@@ -96,6 +96,9 @@
     <string name="server_lab_security3">security</string>
     <string name="server_lab_id4">Password (optional)</string>
     <string name="server_lab_security4">User (optional)</string>
+    <string name="server_lab_socks_n_address">remote address</string>
+    <string name="server_lab_socks_n_port">remote port</string>
+    <string name="server_lab_socks_n_password">remote password</string>
     <string name="server_lab_encryption">encryption</string>
     <string name="server_lab_flow">flow</string>
     <string name="server_lab_public_key">PublicKey</string>

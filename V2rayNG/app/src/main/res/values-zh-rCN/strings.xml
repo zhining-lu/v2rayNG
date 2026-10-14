@@ -95,6 +95,9 @@
     <string name="server_lab_security3">加密方式</string>
     <string name="server_lab_id4">密码 (可选)</string>
     <string name="server_lab_security4">用户名 (可选)</string>
+    <string name="server_lab_socks_n_address">远端地址</string>
+    <string name="server_lab_socks_n_port">远端端口</string>
+    <string name="server_lab_socks_n_password">远端密码</string>
     <string name="server_lab_encryption">加密方式 (encryption)</string>
     <string name="server_lab_flow">流控 (flow)</string>
     <string name="server_lab_public_key">PublicKey</string>

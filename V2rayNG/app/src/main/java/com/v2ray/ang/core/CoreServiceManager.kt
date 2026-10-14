@@ -156,7 +156,8 @@ object CoreServiceManager {
 
         // A SOCKS-N outbound dials the local SOCKS5 listener the bundled websocket proxy owns,
         // so the proxy must be up before the core starts, and down for every other protocol.
-        WebSocketProxyManager.sync(service, config.configType)
+        // Its configuration comes from this node: the node describes the remote swserver.
+        WebSocketProxyManager.sync(service, config)
         try {
             coreController.startLoop(result.content, tunFd)
 
