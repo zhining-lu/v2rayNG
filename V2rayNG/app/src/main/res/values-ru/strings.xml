@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">Добавить VLESS</string>
     <string name="menu_item_import_config_manually_ss">Добавить Shadowsocks</string>
     <string name="menu_item_import_config_manually_socks">Добавить SOCKS</string>
+    <string name="menu_item_import_config_manually_socks_n">Добавить SOCKS-N</string>
     <string name="menu_item_import_config_manually_http">Добавить HTTP</string>
     <string name="menu_item_import_config_manually_trojan">Добавить Trojan</string>
     <string name="menu_item_import_config_manually_wireguard">Добавить WireGuard</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">Безопасность</string>
     <string name="server_lab_id4">Пароль (необязательно)</string>
     <string name="server_lab_security4">Пользователь (необязательно)</string>
+    <string name="server_lab_socks_n_address">удалённый адрес</string>
+    <string name="server_lab_socks_n_port">удалённый порт</string>
+    <string name="server_lab_socks_n_password">удалённый пароль</string>
     <string name="server_lab_encryption">Шифрование</string>
     <string name="server_lab_flow">Режим потока (flow)</string>
     <string name="server_lab_public_key">Открытый ключ</string>

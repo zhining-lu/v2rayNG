@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">افزودن [VLESS]</string>
     <string name="menu_item_import_config_manually_ss">افزودن [Shadowsocks]</string>
     <string name="menu_item_import_config_manually_socks">افزودن [SOCKS]</string>
+    <string name="menu_item_import_config_manually_socks_n">افزودن [SOCKS-N]</string>
     <string name="menu_item_import_config_manually_http">افزودن [HTTP]</string>
     <string name="menu_item_import_config_manually_trojan">افزودن [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">افزودن [WireGuard]</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">امنیت</string>
     <string name="server_lab_id4">رمز عبور (اختیاری)</string>
     <string name="server_lab_security4">نام‌ کاربری (اختیاری)</string>
+    <string name="server_lab_socks_n_address">نشانی راه دور</string>
+    <string name="server_lab_socks_n_port">پورت راه دور</string>
+    <string name="server_lab_socks_n_password">رمز عبور راه دور</string>
     <string name="server_lab_encryption">رمزنگاری</string>
     <string name="server_lab_flow">حالت جریان (flow)</string>
     <string name="server_lab_public_key">کلید عمومی</string>

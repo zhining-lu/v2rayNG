@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">新增 [VLESS]</string>
     <string name="menu_item_import_config_manually_ss">新增 [Shadowsocks]</string>
     <string name="menu_item_import_config_manually_socks">新增 [SOCKS]</string>
+    <string name="menu_item_import_config_manually_socks_n">新增 [SOCKS-N]</string>
     <string name="menu_item_import_config_manually_http">新增 [HTTP]</string>
     <string name="menu_item_import_config_manually_trojan">新增 [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">新增 [WireGuard]</string>

@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">ٱووردن [VLESS]</string>
     <string name="menu_item_import_config_manually_ss">ٱووردن [Shadowsocks]</string>
     <string name="menu_item_import_config_manually_socks">ٱووردن [SOCKS]</string>
+    <string name="menu_item_import_config_manually_socks_n">ٱووردن [SOCKS-N]</string>
     <string name="menu_item_import_config_manually_http">ٱووردن [HTTP]</string>
     <string name="menu_item_import_config_manually_trojan">ٱووردن [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">ٱووردن [WireGuard]</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">ٱمنیت</string>
     <string name="server_lab_id4">رزم (اختیاری)</string>
     <string name="server_lab_security4">نوم منتوری (اختیاری)</string>
+    <string name="server_lab_socks_n_address">نشۊوی دۊر</string>
+    <string name="server_lab_socks_n_port">پورت دۊر</string>
+    <string name="server_lab_socks_n_password">رزم دۊر</string>
     <string name="server_lab_encryption">رزم نگاری</string>
     <string name="server_lab_flow">جریان (flow)</string>
     <string name="server_lab_public_key">کیلیت پوی وولاتی</string>

@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">[VLESS] যোগ করুন</string>
     <string name="menu_item_import_config_manually_ss">[Shadowsocks] যোগ করুন</string>
     <string name="menu_item_import_config_manually_socks">[SOCKS] যোগ করুন</string>
+    <string name="menu_item_import_config_manually_socks_n">[SOCKS-N] যোগ করুন</string>
     <string name="menu_item_import_config_manually_http">[HTTP] যোগ করুন</string>
     <string name="menu_item_import_config_manually_trojan">[Trojan] যোগ করুন</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] যোগ করুন</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">নিরাপত্তা</string>
     <string name="server_lab_id4">পাসওয়ার্ড (ঐচ্ছিক)</string>
     <string name="server_lab_security4">ব্যবহারকারী (ঐচ্ছিক)</string>
+    <string name="server_lab_socks_n_address">দূরবর্তী ঠিকানা</string>
+    <string name="server_lab_socks_n_port">দূরবর্তী পোর্ট</string>
+    <string name="server_lab_socks_n_password">দূরবর্তী পাসওয়ার্ড</string>
     <string name="server_lab_encryption">এনক্রিপশন</string>
     <string name="server_lab_flow">প্রবাহ (flow)</string>
     <string name="server_lab_public_key">পাবলিক কী</string>

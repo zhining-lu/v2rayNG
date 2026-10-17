@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">[VLESS] əlavə et</string>
     <string name="menu_item_import_config_manually_ss">[Shadowsocks] əlavə et</string>
     <string name="menu_item_import_config_manually_socks">[SOCKS] əlavə et</string>
+    <string name="menu_item_import_config_manually_socks_n">[SOCKS-N] əlavə et</string>
     <string name="menu_item_import_config_manually_http">[HTTP] əlavə et</string>
     <string name="menu_item_import_config_manually_trojan">[Trojan] əlavə et</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] əlavə et</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">təhlükəsizlik</string>
     <string name="server_lab_id4">Şifrə (istəyə bağlı)</string>
     <string name="server_lab_security4">İstifadəçi (istəyə bağlı)</string>
+    <string name="server_lab_socks_n_address">uzaq ünvan</string>
+    <string name="server_lab_socks_n_port">uzaq port</string>
+    <string name="server_lab_socks_n_password">uzaq şifrə</string>
     <string name="server_lab_encryption">şifrələmə</string>
     <string name="server_lab_flow">axın</string>
     <string name="server_lab_public_key">PublicKey</string>

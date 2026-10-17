@@ -41,6 +41,7 @@
     <string name="menu_item_import_config_manually_vless">إضافة [VLESS]</string>
     <string name="menu_item_import_config_manually_ss">إضافة [Shadowsocks]</string>
     <string name="menu_item_import_config_manually_socks">إضافة [SOCKS]</string>
+    <string name="menu_item_import_config_manually_socks_n">إضافة [SOCKS-N]</string>
     <string name="menu_item_import_config_manually_http">إضافة [HTTP]</string>
     <string name="menu_item_import_config_manually_trojan">إضافة [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">إضافة [WireGuard]</string>
@@ -95,6 +96,9 @@
     <string name="server_lab_security3">الأمان</string>
     <string name="server_lab_id4">كلمة المرور (اختياري)</string>
     <string name="server_lab_security4">المستخدم (اختياري)</string>
+    <string name="server_lab_socks_n_address">العنوان البعيد</string>
+    <string name="server_lab_socks_n_port">المنفذ البعيد</string>
+    <string name="server_lab_socks_n_password">كلمة المرور البعيدة</string>
     <string name="server_lab_encryption">التشفير</string>
     <string name="server_lab_flow">التدفق (flow)</string>
     <string name="server_lab_public_key">المفتاح العام</string>
