@@ -180,13 +180,13 @@ dependencies {
             mapOf(
                 "dir" to "libs/netty-websocket-proxy/lib",
                 "include" to listOf(
-                    "netty-websocket-proxy-*.jar",
-                    "netty-all-*.jar",
-                    "bcprov-*.jar",
-                    "tink-*.jar",
-                    "protobuf-java-*.jar",
-                    "json-*.jar",
-                    "commons-cli-*.jar"
+                    "netty-websocket-proxy-1.3.5.jar",
+                    "netty-all-4.1.42.Final.jar",
+                    "bcprov-jdk15on-1.67.jar",
+                    "tink-1.5.0.jar",
+                    "protobuf-java-3.11.1.jar",
+                    "json-20180813.jar",
+                    "commons-cli-1.4.jar"
                 )
             )
         )
