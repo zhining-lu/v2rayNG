@@ -189,9 +189,6 @@ object WebSocketProxyManager {
 
         fun start(confPath: String) {
             installLogcatLogging()
-            // Must precede the first Base64Encrypt use: the client caches one instance per
-            // password, and the key it derives has to match the desktop server's.
-            JdkCompatibleSha1Prng.install()
             SWLocal.getInstance().start(confPath)
         }
 
