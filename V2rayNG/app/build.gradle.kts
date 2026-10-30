@@ -177,43 +177,24 @@ dependencies {
 
     // Bundled netty-websocket-proxy client, compiled into the app and driven in process by
     // com.v2ray.ang.core.WebSocketProxyManager for the SOCKS-N protocol. Android has no java
-    // launcher, so the jars listed in the distribution manifest Class-Path are added here
+    // launcher, so the jars listed in the distribution manifest Class-Path are compiled in
     // instead of being run by bin/start-local-wc-proxy.sh.
-    // gson-2.8.9 is dropped because libs.versions.toml provides a newer gson, and
-    // junit-4.13.1 / hamcrest-core-1.3 because the test source set owns JUnit.
-    // log4j-core is dropped because its DateTypeConverter uses MethodHandle.invoke, which cannot
-    // be dexed below API 26 while this app declares a lower minSdk. The bundled client is
-    // switched to Netty's java.util.logging backend, routed to logcat, so log4j-api,
-    // log4j-slf4j-impl, and the LMAX Disruptor they need are dropped with it, as is slf4j-api:
-    // the client logs only through Netty's InternalLogger, and nothing else in this app uses
-    // slf4j. The two netty-transport-native-epoll jars ship glibc Linux .so files that Android
-    // cannot load, so they are dropped and the transport falls back to NIO.
-    implementation(
-        fileTree(
-            mapOf(
-                "dir" to "libs/netty-websocket-proxy",
-                "include" to listOf(
-                    "netty-websocket-proxy-1.3.5.jar",
-                    "netty-common-4.2.19.Final.jar",
-                    "netty-buffer-4.2.19.Final.jar",
-                    "netty-transport-4.2.19.Final.jar",
-                    "netty-resolver-4.2.19.Final.jar",
-                    "netty-codec-base-4.2.19.Final.jar",
-                    "netty-codec-http-4.2.19.Final.jar",
-                    "netty-codec-compression-4.2.19.Final.jar",
-                    "netty-codec-socks-4.2.19.Final.jar",
-                    "netty-handler-4.2.19.Final.jar",
-                    "netty-transport-native-unix-common-4.2.19.Final.jar",
-                    "netty-transport-classes-epoll-4.2.19.Final.jar",
-                    "bcprov-jdk18on-1.86.jar",
-                    "tink-1.18.0.jar",
-                    "protobuf-java-4.28.2.jar",
-                    "jsr305-3.0.2.jar",
-                    "commons-cli-1.4.jar"
-                )
-            )
-        )
-    )
+    //
+    // Only libs/netty-websocket-proxy/runtime is on the classpath, and every jar in it is
+    // packaged: the directory itself is the dependency list, so no include pattern is needed.
+    // That keeps AGP's lint GradleDetector away from fileTree globs, which it cannot normalize on
+    // Windows (it appends the glob to the directory and throws Illegal char <*>). The unmodified
+    // client distribution is kept in libs/netty-websocket-proxy/dist, which is never compiled, so
+    // each exclusion below stays reviewable against the original jar set:
+    // - netty-transport-native-epoll-*-linux-*: glibc .so files Android cannot load, so the
+    //   transport falls back to NIO.
+    // - log4j-core: its DateTypeConverter uses MethodHandle.invoke, which cannot be dexed. The
+    //   client logs only through Netty's InternalLogger, so log4j-api, log4j-slf4j-impl, the LMAX
+    //   Disruptor they need, and slf4j-api are unnecessary as well.
+    // - gson-2.8.9: libs.versions.toml provides a newer gson.
+    // - tink, protobuf-java, jsr305: no class in the client jar references them.
+    // - error_prone_annotations: duplicates the version Maven resolves transitively.
+    implementation(fileTree("libs/netty-websocket-proxy/runtime"))
 
     // AndroidX Core Libraries
     implementation(libs.androidx.core.ktx)
